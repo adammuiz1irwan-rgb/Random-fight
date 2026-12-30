@@ -28,7 +28,7 @@ button[aria-pressed=true]{outline:4px solid var(--ink)}
 </head>
 <body>
 <main><p id="amaran" style="background:#ffd1d1;color:#600;padding:10px;font-weight:bold">Game belum berjalan. Buka fail ini dengan Chrome, bukan paparan fail.</p>
-<h1>Random Fight v8</h1>
+<h1>Random Fight v9</h1>
 <section id="lobi"><div class="row"><div class="col"><h2>Lobi: pilih karakter</h2><div><button data-c="0">Lelaki Pisau</button><button data-c="1">Robot Syiling</button><button data-c="2">Gadis Solek</button><button data-c="3">Evolusi</button><button data-c="4">Kaya</button><button data-c="5">Lembu</button><button data-c="6">Gangster</button><button data-c="7">Blokina</button><button data-c="8">Bayang</button><button data-c="9">Ninja</button><button data-c="10">King</button><button data-c="11">Jester</button><button data-c="12">Rawak</button></div><p id="info"></p></div><div class="pv" id="pc" role="img" aria-label="Gambar karakter"></div></div><div class="row"><div class="col"><h2>Pilih arena</h2><div><button data-m="0">Kampung</button><button data-m="1">Bandar</button><button data-m="2">Backroom</button><button data-m="3">Padang Pasir</button><button data-m="4">Masa Depan</button><button data-m="5">Bank</button><button data-m="6">Sarang Penjahat</button><button data-m="7">Dunia Blok</button><button data-m="8">Gelanggang Tinju</button><button data-m="10">Dojo Pedang</button><button data-m="11">Istana</button><button data-m="9">Rawak</button></div></div><div class="pv" id="pm" role="img" aria-label="Gambar tempat"></div></div><div><button id="main">Lawan Player (online)</button><button id="host">Buat bilik</button><input id="kod" inputmode="numeric" maxlength="4" placeholder="Nombor bilik" aria-label="Nombor bilik" style="width:8em;font-size:18px;text-align:center;border-radius:10px"><button id="join">Sertai bilik</button></div><div><button data-net="fb" aria-pressed="true">Firebase</button><button data-net="peer" aria-pressed="false">PeerJS</button></div><p id="net"></p><div><button data-r="0" aria-pressed="true">Unrank</button><button data-r="1" aria-pressed="false">Rank</button></div><div id="lencana"></div><p id="rank" style="white-space:pre-line;font-weight:bold"></p><div><button id="play">▶ Lawan Bot</button></div></section><section id="game" hidden><div><button id="back">Kembali ke lobi</button></div>
 <figure style="position:relative;margin:0"><canvas id="v" style="display:block"></canvas><canvas id="c" width="640" height="340" style="position:absolute;inset:0;border-color:transparent"></canvas></figure>
 <div id="ctl"><div id="pad"><button id="T" aria-label="Maju">▲</button><button id="L" aria-label="Kiri">◀</button><button id="C" aria-label="Tunduk">◆</button><button id="R" aria-label="Kanan">▶</button><button id="D" aria-label="Undur">▼</button></div>
@@ -104,7 +104,7 @@ function terap(){document.querySelectorAll('[data-c],[data-m]').forEach(b=>b.dis
 function resetRank(m){if(!matchRank)return;semak();kill[m]=0;simpan();tunjukRank()}
 function tambahKill(m){if(!matchRank)return;semak();kill[m]++;simpan();tunjukRank()}
 tunjukRank();
-let gelap=0,oleh=null,asal=0,timer,net=null,room=null,peer=null,cnt={},seen={},sent=0;
+let lastG=null,licin=0,gelap=0,oleh=null,asal=0,timer,net=null,room=null,peer=null,cnt={},seen={},sent=0;
 const P2P=(()=>{let me=null,mine={},other=null,pc=null,conn=null,id='',cuba=0;
  const tutup=()=>{const p=pc;pc=conn=null;other=null;me=null;id='';if(p)setTimeout(()=>p.destroy(),500)};
  const hantar=()=>{if(conn&&conn.open)conn.send(mine)};
@@ -172,7 +172,9 @@ function netTick(){if(!net||!room)return;const now=performance.now();
  else{const me=room.peers().find(q=>q.sameTab),q=room.peers().find(q=>!q.sameTab&&q.presence.g&&q.presence.g.role==='host'&&me&&(q.presence.g.to===me.peer||q.presence.g.want===me.peer||(bilik&&q.presence.g.bilik&&q.presence.g.kod===kod&&!q.presence.g.to&&q.presence.g.r===ranked))),g=q&&q.presence.g;
   if(!g||!g.a||!me||g.to!==me.peer){if(!q){if(peer){on=false;over='Kawan dah keluar'}else if(!bilik)antri()}return}
   if(!peer){peer=q.peer;show(true);matchRank=ranked;world(g.m);p={...g.b};e={...g.a};on=true;keys={};over=''}
-  if(!on)return;if(g.m!==arenaNo)world(g.m);Object.assign(p,g.b);Object.assign(e,g.a);cd=g.cd;shots=g.s;fx=g.f.map(o=>({...o,f:o.i?p:e}));
+  if(!on)return;if(g.m!==arenaNo)world(g.m);if(g!==lastG){lastG=g;for(const[f,d]of[[p,g.b],[e,g.a]]){const x0=f.x,y0=f.y,z0=f.z;Object.assign(f,d);f.tx=d.x;f.ty=d.y;f.tz=d.z;if(Math.hypot(d.x-x0,d.z-z0)<150){f.x=x0;f.y=y0;f.z=z0}}cd=g.cd;shots=g.s.map(o=>({...o}));fx=g.f.map(o=>({...o,f:o.i?p:e}))}
+  {const dt=Math.min(.05,(now-(licin||now))/1000);licin=now;const k=1-Math.pow(.00002,dt);for(const f of[p,e]){f.x+=(f.tx-f.x)*k;f.y+=(f.ty-f.y)*k;f.z+=(f.tz-f.z)*k}
+   for(const o of shots){const v=(o.k==='peluru'?700:o.boom?330:420)*dt;o.x+=o.u*v;o.z+=o.v*v}}
   const ix=(keys.R?1:0)-(keys.L?1:0),iz=(keys.D?1:0)-(keys.T?1:0);
   if(now-sent>=80){sent=now;room.presence({g:{role:'guest',kod,auto:!bilik,c:cnt.c,n:{...cnt},low:!!keys.C,eat:!!keys.S,wx:R1(ix*Math.cos(view)+iz*Math.sin(view)),wz:R1(iz*Math.cos(view)-ix*Math.sin(view))}}).catch(()=>{})}
   if(g.end){on=false;if(p.hp>0&&e.hp<=0)tambahKill('player');else if(p.hp<=0)resetRank('player');over=p.hp>0?'Anda menang!':'Kawan menang!';if(p.hp>0)timer=setTimeout(()=>{leave();show(false)},3000)}}}
@@ -264,7 +266,7 @@ function update(dt){
  fx=fx.filter(f=>f.t>0);for(const[f,x0,z0]of kaku){f.x=x0;f.z=z0}}
 const box=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
 const text=(s,a,b,z=16,al='center')=>{x.font='bold '+z+'px system-ui';x.textAlign=al;x.lineWidth=3;x.strokeStyle='#fff';x.strokeText(s,a,b);x.fillStyle='#16324a';x.fillText(s,a,b)};
-const T=window.THREE,R=new T.WebGLRenderer({canvas:$('v'),antialias:true});R.setSize(1280,680,false);
+const T=window.THREE,R=new T.WebGLRenderer({canvas:$('v'),antialias:true});R.setSize(896,476,false);
 const S=new T.Scene(),cam=new T.PerspectiveCamera(30,640/340,1,9000);cam.position.set(0,170,620);cam.lookAt(0,-30,0);
 const V=new T.Vector3(),P=(X,Y,Z)=>{V.set(X-320,170-Y,Z).project(cam);return[(V.x+1)*320,(1-V.y)*170]};
 const sun=new T.DirectionalLight(0xffffff,.6);sun.position.set(-1,2,2);S.add(new T.AmbientLight(0xffffff,.6),sun);
